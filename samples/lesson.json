@@ -1,0 +1,8 @@
+{
+  "classroom": "青禾-一课",
+  "version": "晨练-1",
+  "seats": [
+    {"seat": "靠门席", "part": "甲", "lane": "near"},
+    {"seat": "靠窗席", "part": "乙", "lane": "far"}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "initial_levels": {"甲": 40, "乙": 20},
+  "allow": ["甲"],
+  "local_change": {"part": "乙", "value": 65},
+  "solo_operation": "示范开始",
+  "release_operation": "示范结束",
+  "record": "晨练交班"
+}
