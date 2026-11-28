@@ -36,10 +36,11 @@ class ServiceThread:
 class FaultProxy(JsonHandler):
     def route(self, method, path, data):
         with self.server.lock:
-            phase = self.server.faults.pop((path, data.get('operation')), None)
+            key = data.get('operation') or data.get('check')
+            phase = self.server.faults.pop((path, key), None)
             upstream = self.server.upstream
         if phase == 'before':
-            self._record(phase, path, data, None)
+            self._record(phase, path, key, None)
             return None
         if upstream is None:
             raise Problem(503, 'upstream_offline')
@@ -48,13 +49,13 @@ class FaultProxy(JsonHandler):
         else:
             status, body = http_json(upstream, path, query=data)
         if phase == 'after':
-            self._record(phase, path, data, status)
+            self._record(phase, path, key, status)
             return None
         return status, body
 
-    def _record(self, phase, path, data, status):
+    def _record(self, phase, path, key, status):
         with self.server.lock:
-            self.server.hits.append((phase, path, data.get('operation'), status))
+            self.server.hits.append((phase, path, key, status))
 
 
 class RehearsalCase(unittest.TestCase):

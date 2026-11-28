@@ -1,4 +1,5 @@
 from mixer.gates import finish_round, open_round
+from mixer.hold import observe_output_change
 from mixer.output import listen, project_output
 from mixer.state import MixerState
 from timeline.events import append_played_event, latest_sequence
@@ -29,6 +30,7 @@ def _first_effect(connection, identity):
             connection, classroom, identity['kind'], before, after,
             operation=identity['operation'], start_round=start_round,
         )
+        observe_output_change(connection, classroom, after)
     receipt = FirstReceipt(
         **identity, start_round=start_round, output=after, round_changed=changed,
         cutoff=latest_sequence(connection, classroom), event=event,

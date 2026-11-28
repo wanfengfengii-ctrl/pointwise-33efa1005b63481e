@@ -3,6 +3,7 @@ from http.server import ThreadingHTTPServer
 
 from closing.issue import file_lesson
 from closing.readback import ClosingRecords, read_record
+from desk.hold import HoldStore, get_hold_check, issue_certificate, open_hold_check
 from desk.mixer_link import MixerLink
 from desk.release import release_solo
 from desk.requests import DeskRequestStore
@@ -14,6 +15,7 @@ from wire import JsonHandler, Problem, fields, identifier, transaction
 class DeskHttpHandler(JsonHandler):
     def route(self, method, path, data):
         store, link = self.server.requests, self.server.link
+        hold_store = self.server.hold_store
         match method, path:
             case 'POST', '/solo':
                 fields(data, 'classroom', 'operation', 'allow')
@@ -37,6 +39,18 @@ class DeskHttpHandler(JsonHandler):
                 if method == 'POST':
                     return 200, file_lesson(store, link, classroom, record)
                 return 200, read_record(store.database, classroom, record)
+            case 'POST', '/hold-check':
+                return 200, open_hold_check(hold_store, link, data)
+            case 'GET', '/hold-check':
+                fields(data, 'classroom', 'check')
+                classroom = identifier(data['classroom'], 'classroom')
+                check_name = identifier(data['check'], 'check')
+                return 200, get_hold_check(hold_store, link, classroom, check_name)
+            case 'POST', '/hold-certificate':
+                fields(data, 'classroom', 'check')
+                classroom = identifier(data['classroom'], 'classroom')
+                check_name = identifier(data['check'], 'check')
+                return 200, issue_certificate(hold_store, link, classroom, check_name)
             case _:
                 raise Problem(404, 'route_not_found')
 
@@ -45,8 +59,10 @@ def serve_desk(database, mixer_url, port=0):
     with transaction(database, write=True) as connection:
         DeskRequestStore.initialize(connection)
         ClosingRecords.initialize(connection)
+        HoldStore.initialize(connection)
     server = ThreadingHTTPServer(('127.0.0.1', port), DeskHttpHandler)
     server.requests = DeskRequestStore(database)
+    server.hold_store = HoldStore(database)
     server.link = MixerLink(mixer_url)
     return server
 

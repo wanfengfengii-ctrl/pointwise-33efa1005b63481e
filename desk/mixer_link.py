@@ -49,3 +49,22 @@ class MixerLink:
         if status == 404 and body.get('error') == 'classroom_not_found':
             raise Problem(404, 'classroom_not_found')
         raise MixerUnavailable()
+
+    def open_hold_check(self, payload):
+        status, body = self._call('/hold-observe', payload=payload)
+        if status == 200:
+            return body
+        if status in (400, 404, 409) and isinstance(body.get('error'), str):
+            raise Problem(status, body['error'])
+        raise MixerUnavailable()
+
+    def verify_hold_check(self, classroom, check_name):
+        status, body = self._call(
+            '/hold-observe',
+            query={'classroom': classroom, 'check': check_name},
+        )
+        if status == 200:
+            return body
+        if status in (400, 404, 409) and isinstance(body.get('error'), str):
+            raise Problem(status, body['error'])
+        raise MixerUnavailable()
